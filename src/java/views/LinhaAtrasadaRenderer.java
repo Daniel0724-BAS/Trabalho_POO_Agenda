@@ -1,8 +1,15 @@
 package views;
 
-public class LinhaAtrasadaRenderer {
+import java.awt.Color;
+import java.awt.Component;
+import javax.swing.JTable;
+import javax.swing.table.DefaultTableCellRenderer;
 
-    private ItemTableModel modelo;
+public class LinhaAtrasadaRenderer extends DefaultTableCellRenderer {
+
+    private static final long serialVersionUID = 1L;
+
+    private final ItemTableModel modelo;
 
     public LinhaAtrasadaRenderer(ItemTableModel modelo) {
         this.modelo = modelo;
@@ -14,9 +21,8 @@ public class LinhaAtrasadaRenderer {
         Component celula = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
         if (!isSelected) {
             int linhaModelo = table.convertRowIndexToModel(row);
-           celula.setForeground(modelo.isAtrasado(linhaModelo) ? Color.RED : table.getForeground());
+            celula.setForeground(modelo.isAtrasado(linhaModelo) ? Color.RED : table.getForeground());
         }
         return celula;
     }
-
 }
