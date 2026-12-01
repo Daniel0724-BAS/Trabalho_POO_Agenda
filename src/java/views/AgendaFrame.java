@@ -47,7 +47,7 @@ public class AgendaFrame extends JFrame {
                 conflitos = controller.adicionarLembrete(titulo, descricao, horario, chkAlertaSonoro.isSelected());
             }
 
-            atualizarTabela(); 
+            atualizarTabela();
             atualizarVagas();
             limparCampos();
             avisarConflito(conflitos);
@@ -71,60 +71,388 @@ public class AgendaFrame extends JFrame {
             mostrarErro(e.getMessege());
         }
     }
-        private void concluirPelaTela() {
-            ItemAgenda item = itemSelecionado();
-            if (item == null) {
-                return;
-            }
-            try {
-                controller.concluirItem(item.getId());
-                atualizarTabela();
-            } catch (AgendaException e) {
-                mostrarErro(e.getMessege());
-            }
+    private void concluirPelaTela() {
+        ItemAgenda item = itemSelecionado();
+        if (item == null) {
+            return;
         }
-
-        private void reabrirPelaTela() {
-            ItemAgenda item = itemSelecionado();
-            if (item == null) {
-                return;
-            }
-            try {
-                controller.reabrirItem(item.getId());
-                atualizarTabela();
-
-            } catch (AgendaException e) {
-                mostrarErro(e.getMessage());
-            }
+        try {
+            controller.concluirItem(item.getId());
+            atualizarTabela();
+        } catch (AgendaException e) {
+            mostrarErro(e.getMessege());
         }
+    }
 
-        private void buscarPelaTela() {
-            String texto = txtBusca.getText().trim();
-            if (texto.isEmpty()) {
-                atualizarTabela();
-                return;
-            }
-            modeloTabela.setItens(controller.buscarPorTitulo(texto), controller.getDataSelecionada());
+    private void reabrirPelaTela() {
+        ItemAgenda item = itemSelecionado();
+        if (item == null) {
+            return;
         }
+        try {
+            controller.reabrirItem(item.getId());
+            atualizarTabela();
 
-        private void ordenarPelaTabela() {
-            List<ItemAgenda> itens;
-            if ("Prioridade".equals(cbOrdenacao.getSelectedItem())) {
-                itens = controller.listarItens();
-            }
-            modeloTabela.setItens(itens, controller.getDataSelecionada());
+        } catch (AgendaException e) {
+            mostrarErro(e.getMessage());
         }
+    }
 
-        private LocalTime lerHorario(String texto) throws HorarioInvalidoException {
-            if (texto == null || texto.isBlank()) {
-                throw new HorarioInvalidoException("Informe o horário no formato HH:mm.");
-            }
-            try {
-                return LocalTime.parse(text.trim());
-            } catch (DateTimeParseException e) {
-                throw new HorarioInvalidoException("Horário inválido: use o formato HH:mm (ex: 14:30).");
-            }
+    private void buscarPelaTela() {
+        String texto = txtBusca.getText().trim();
+        if (texto.isEmpty()) {
+            atualizarTabela();
+            return;
         }
+        modeloTabela.setItens(controller.buscarPorTitulo(texto), controller.getDataSelecionada());
+    }
 
-        
+    private void ordenarPelaTabela() {
+        List<ItemAgenda> itens;
+        if ("Prioridade".equals(cbOrdenacao.getSelectedItem())) {
+            itens = controller.listarItens();
+        }
+        modeloTabela.setItens(itens, controller.getDataSelecionada());
+    }
+    private LocalTime lerHorario(String texto) throws HorarioInvalidoException {
+        if (texto == null || texto.isBlank()) {
+            throw new HorarioInvalidoException("Informe o horário no formato HH:mm.");
+        }
+        try {
+            return LocalTime.parse(text.trim());
+        } catch (DateTimeParseException e) {
+            throw new HorarioInvalidoException("Horário inválido: use o formato HH:mm (ex: 14:30).");
+        }
+    }
+
+
 }
+package views;
+
+import javax.swing.table.DefaultTableCellRenderer;
+import controller.AgendaController;
+import exception.HorarioInvalidoException;
+import model.ItemAgenda;
+import model.Evento;
+import model.Tarefa;
+import model.Lembrete;
+import model.Prioridade;
+
+import javax.swing.*;
+        import java.awt.*;
+        import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Objects;
+
+public class AgendaFrame extends JFrame {
+
+    private final AgendaController controller;
+
+    private ItemTableModel modeloTabela;
+    private JTable tabelaItens;
+
+    private JLabel lblData;
+    private JLabel lblVagas;
+
+    private JTextField txtData;
+    private JComboBox<String> cbTipo;
+    private JTextField txtTitulo;
+    private JTextArea txtDescricao;
+    private JTextField txtHorario;
+    private JTextField txtHorarioFim;
+    private JComboBox<Prioridade> cbPrioridade;
+    private JCheckBox chkAlertaSonoro;
+
+    private JTextField txtBusca;
+    private JComboBox<String> cbOrdenacao;
+
+    private JButton btnAdicionar;
+    private JButton btnEditar;
+    private JButton btnRemover;
+    private JButton btnConcluir;
+    private JButton btnReabrir;
+
+    private JButton btnDiaAnterior;
+    private JButton btnProximoDia;
+    private JButton btnIrParaData;
+    private JButton btnBuscar;
+
+    public AgendaFrame(AgendaController controller) {
+
+        this.controller = Objects.requireNonNull(controller);
+
+        setTitle("Agenda Pessoal");
+        setSize(1000, 700);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(10, 10));
+
+        inicializarComponentes();
+
+        add(montarPainelNavegacao(), BorderLayout.NORTH);
+        add(montarPainelFormulario(), BorderLayout.WEST);
+        add(montarPainelTabela(), BorderLayout.CENTER);
+
+        configurarTabela();
+        atualizarTabela();
+        atualizarVagas();
+        atualizarCamposPorTipo();
+    }
+
+    private void inicializarComponentes() {
+
+        modeloTabela = new ItemTableModel();
+        tabelaItens = new JTable(modeloTabela);
+
+        lblData = new JLabel(
+                controller.getDataSelecionada().toString());
+
+        lblVagas = new JLabel();
+
+        txtData = new JTextField(
+                controller.getDataSelecionada().toString(), 10);
+
+        cbTipo = new JComboBox<>(
+                new String[]{"Evento", "Tarefa", "Lembrete"});
+
+        txtTitulo = new JTextField(20);
+
+        txtDescricao = new JTextArea(4, 20);
+        txtDescricao.setLineWrap(true);
+        txtDescricao.setWrapStyleWord(true);
+
+        txtHorario = new JTextField(10);
+        txtHorarioFim = new JTextField(10);
+
+        cbPrioridade = new JComboBox<>(
+                Prioridade.values());
+
+        chkAlertaSonoro = new JCheckBox("Alerta sonoro");
+
+        txtBusca = new JTextField(15);
+
+        cbOrdenacao = new JComboBox<>(
+                new String[]{"Horário", "Prioridade"});
+
+        btnAdicionar = new JButton("Adicionar");
+        btnEditar = new JButton("Editar");
+        btnRemover = new JButton("Remover");
+        btnConcluir = new JButton("Concluir");
+        btnReabrir = new JButton("Reabrir");
+
+        btnDiaAnterior = new JButton("Dia anterior");
+        btnProximoDia = new JButton("Próximo dia");
+        btnIrParaData = new JButton("Ir para data");
+        btnBuscar = new JButton("Buscar");
+    }
+
+    private JPanel montarPainelNavegacao() {
+
+        JPanel painel = new JPanel(new FlowLayout());
+
+        painel.add(btnDiaAnterior);
+        painel.add(lblData);
+        painel.add(btnProximoDia);
+
+        painel.add(new JLabel("Data:"));
+        painel.add(txtData);
+        painel.add(btnIrParaData);
+
+        painel.add(lblVagas);
+
+        return painel;
+    }
+
+    private JPanel montarPainelFormulario() {
+
+        JPanel painel = new JPanel();
+
+        painel.setLayout(
+                new BoxLayout(painel, BoxLayout.Y_AXIS));
+
+        painel.setBorder(
+                BorderFactory.createTitledBorder("Dados do item"));
+
+        painel.add(new JLabel("Tipo:"));
+        painel.add(cbTipo);
+
+        painel.add(new JLabel("Título:"));
+        painel.add(txtTitulo);
+
+        painel.add(new JLabel("Descrição:"));
+        painel.add(new JScrollPane(txtDescricao));
+
+        painel.add(new JLabel("Horário / Prazo:"));
+        painel.add(txtHorario);
+
+        painel.add(new JLabel("Horário final:"));
+        painel.add(txtHorarioFim);
+
+        painel.add(new JLabel("Prioridade:"));
+        painel.add(cbPrioridade);
+
+        painel.add(chkAlertaSonoro);
+
+        JPanel painelBotoes = new JPanel(
+                new GridLayout(0, 2, 5, 5));
+
+        painelBotoes.add(btnAdicionar);
+        painelBotoes.add(btnEditar);
+        painelBotoes.add(btnRemover);
+        painelBotoes.add(btnConcluir);
+        painelBotoes.add(btnReabrir);
+
+        painel.add(painelBotoes);
+
+        return painel;
+    }
+
+    private JPanel montarPainelTabela() {
+
+        JPanel painel = new JPanel(new BorderLayout());
+
+        painel.setBorder(
+                BorderFactory.createTitledBorder("Itens da agenda"));
+
+        JPanel painelBusca = new JPanel(new FlowLayout());
+
+        painelBusca.add(new JLabel("Buscar:"));
+        painelBusca.add(txtBusca);
+        painelBusca.add(btnBuscar);
+
+        painelBusca.add(new JLabel("Ordenar por:"));
+        painelBusca.add(cbOrdenacao);
+
+        painel.add(painelBusca, BorderLayout.NORTH);
+
+        painel.add(
+                new JScrollPane(tabelaItens),
+                BorderLayout.CENTER);
+
+        return painel;
+    }
+
+    private void configurarTabela() {
+
+        tabelaItens.setSelectionMode(
+                ListSelectionModel.SINGLE_SELECTION);
+
+        tabelaItens.setRowHeight(25);
+        tabelaItens.setFillsViewportHeight(true);
+
+        tabelaItens.getTableHeader()
+                .setReorderingAllowed(false);
+
+        LinhaAtrasadaRenderer renderer =
+                new LinhaAtrasadaRenderer(modeloTabela);
+
+        for (int i = 0; i < tabelaItens.getColumnCount(); i++) {
+            tabelaItens.getColumnModel()
+                    .getColumn(i)
+                    .setCellRenderer(renderer);
+        }
+    }
+
+    private void atualizarTabela() {
+
+        List<ItemAgenda> itens;
+
+        if ("Prioridade".equals(cbOrdenacao.getSelectedItem())) {
+
+            itens = controller.listarPorPrioridade();
+
+        } else {
+
+            itens = controller.listarItens();
+        }
+
+        modeloTabela.setItens(
+                itens, controller.getDataSelecionada());
+
+        lblData.setText(
+                controller.getDataSelecionada().toString());
+
+        txtData.setText(
+                controller.getDataSelecionada().toString());
+
+        atualizarVagas();
+    }
+
+    private void atualizarVagas() {
+
+        int vagas = controller.getVagasDisponiveis();
+        int limite = controller.getLimiteItens();
+
+        lblVagas.setText(
+                "Vagas disponíveis: " + vagas + "/" + limite);
+
+        btnAdicionar.setEnabled(vagas > 0);
+    }
+
+    private void atualizarCamposPorTipo() {
+
+        String tipo = (String) cbTipo.getSelectedItem();
+
+        txtHorarioFim.setEnabled("Evento".equals(tipo));
+
+        cbPrioridade.setEnabled("Tarefa".equals(tipo));
+
+        chkAlertaSonoro.setEnabled("Lembrete".equals(tipo));
+    }
+
+    private void preencherCamposComSelecao() {
+
+        int linha = tabelaItens.getSelectedRow();
+
+        if (linha == -1) {
+            return;
+        }
+
+        int linhaModelo =
+                tabelaItens.convertRowIndexToModel(linha);
+
+        ItemAgenda item = modeloTabela.getItemAt(linhaModelo);
+
+        if (item == null) {
+            return;
+        }
+
+        txtTitulo.setText(item.getTitulo());
+        txtDescricao.setText(item.getDescricao());
+
+        txtHorario.setText("");
+        txtHorarioFim.setText("");
+        cbPrioridade.setSelectedIndex(-1);
+        chkAlertaSonoro.setSelected(false);
+
+        if (item instanceof Evento evento) {
+
+            cbTipo.setSelectedItem("Evento");
+
+            txtHorario.setText(
+                    evento.getHorarioInicio().toString());
+
+            txtHorarioFim.setText(
+                    evento.getHorarioFim().toString());
+
+        } else if (item instanceof Tarefa tarefa) {
+
+            cbTipo.setSelectedItem("Tarefa");
+
+            txtHorario.setText(
+                    tarefa.getPrazo().toString());
+
+            cbPrioridade.setSelectedItem(
+                    tarefa.getPrioridade());
+
+        } else if (item instanceof Lembrete lembrete) {
+
+            cbTipo.setSelectedItem("Lembrete");
+
+            txtHorario.setText(
+                    lembrete.getHorario().toString());
+
+            chkAlertaSonoro.setSelected(
+                    lembrete.isAlertaSonoro());
+        }
