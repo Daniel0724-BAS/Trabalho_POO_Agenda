@@ -337,21 +337,19 @@ public class AgendaFrame extends JFrame {
         cbPrioridade.setSelectedIndex(0);
         chkAlertaSonoro.setSelected(false);
         tabelaItens.clearSelection();
-
     }
 
     private void adicionarPelaTela() {
         try {
             String tipo = (String) cbTipo.getSelectedItem();
-            String titulo = txtTitulo.getText.getText().trim();
+            String titulo = txtTitulo.getText().trim();
             String descricao = txtDescricao.getText().trim();
-            LocalTime horario = LerHorario(txtHorario.getText());
+            LocalTime horario = lerHorario(txtHorario.getText());
             List<ItemAgenda> conflitos;
 
             if ("Evento".equals(tipo)) {
                 LocalTime fim = lerHorario(txtHorarioFim.getText());
                 conflitos = controller.adicionarEvento(titulo, descricao, horario, fim);
-
             } else if ("Tarefa".equals(tipo)) {
                 Prioridade prioridade = (Prioridade) cbPrioridade.getSelectedItem();
                 conflitos = controller.adicionarTarefa(titulo, descricao, horario, prioridade);
@@ -364,8 +362,36 @@ public class AgendaFrame extends JFrame {
             limparCampos();
             avisarConflito(conflitos);
         } catch (AgendaException e) {
-            mostrarErro(e.getMessege());
+            mostrarErro(e.getMessage());
+        }
+    }
 
+    private void editarPelaTela() {
+        ItemAgenda item = itemSelecionado();
+        if (item == null) {
+            return;
+        }
+        try {
+            String titulo = txtTitulo.getText().trim();
+            String descricao = txtDescricao.getText().trim();
+            LocalTime horario = lerHorario(txtHorario.getText());
+            List<ItemAgenda> conflitos;
+
+            if (item instanceof Evento) {
+                LocalTime fim = lerHorario(txtHorarioFim.getText());
+                conflitos = controller.editarItem(item.getId(), titulo, descricao, horario, fim);
+            } else if (item instanceof Tarefa) {
+                Prioridade prioridade = (Prioridade) cbPrioridade.getSelectedItem();
+                conflitos = controller.editarItem(item.getId(), titulo, descricao, horario, prioridade);
+            } else {
+                conflitos = controller.editarItem(item.getId(), titulo, descricao, horario, chkAlertaSonoro.isSelected());
+            }
+
+            atualizarTabela();
+            limparCampos();
+            avisarConflito(conflitos);
+        } catch (AgendaException e) {
+            mostrarErro(e.getMessage());
         }
     }
 
@@ -378,11 +404,12 @@ public class AgendaFrame extends JFrame {
             controller.removerItem(item.getId());
             atualizarTabela();
             atualizarVagas();
-
+            limparCampos();
         } catch (AgendaException e) {
-            mostrarErro(e.getMessege());
+            mostrarErro(e.getMessage());
         }
     }
+
     private void concluirPelaTela() {
         ItemAgenda item = itemSelecionado();
         if (item == null) {
@@ -392,7 +419,7 @@ public class AgendaFrame extends JFrame {
             controller.concluirItem(item.getId());
             atualizarTabela();
         } catch (AgendaException e) {
-            mostrarErro(e.getMessege());
+            mostrarErro(e.getMessage());
         }
     }
 
@@ -404,7 +431,6 @@ public class AgendaFrame extends JFrame {
         try {
             controller.reabrirItem(item.getId());
             atualizarTabela();
-
         } catch (AgendaException e) {
             mostrarErro(e.getMessage());
         }
@@ -419,21 +445,48 @@ public class AgendaFrame extends JFrame {
         modeloTabela.setItens(controller.buscarPorTitulo(texto), controller.getDataSelecionada());
     }
 
-    private void ordenarPelaTabela() {
+    private void ordenarPelaTela() {
         List<ItemAgenda> itens;
         if ("Prioridade".equals(cbOrdenacao.getSelectedItem())) {
+            itens = controller.listarPorPrioridade();
+        } else {
             itens = controller.listarItens();
         }
         modeloTabela.setItens(itens, controller.getDataSelecionada());
     }
+
     private LocalTime lerHorario(String texto) throws HorarioInvalidoException {
         if (texto == null || texto.isBlank()) {
             throw new HorarioInvalidoException("Informe o horário no formato HH:mm.");
         }
         try {
-            return LocalTime.parse(text.trim());
+            return LocalTime.parse(texto.trim());
         } catch (DateTimeParseException e) {
-            throw new HorarioInvalidoException("Horário inválido: use o formato HH:mm (ex: 14:30).");
+            throw new HorarioInvalidoException("Horário inválido: use o formato HH:mm (ex.: 14:30).");
         }
+    }
+
+    private ItemAgenda itemSelecionado() {
+        int linha = tabelaItens.getSelectedRow();
+        if (linha < 0) {
+            mostrarErro("Selecione um item na tabela.");
+            return null;
+        }
+        return modeloTabela.getItemAt(tabelaItens.convertRowIndexToModel(linha));
+    }
+
+    private void avisarConflito(List<ItemAgenda> conflitos) {
+        if (conflitos == null || conflitos.isEmpty()) {
+            return;
+        }
+        StringBuilder mensagem = new StringBuilder("Há conflito de horário com:\n");
+        for (ItemAgenda item : conflitos) {
+            mensagem.append("- ").append(item.getTitulo()).append(" (").append(item.getResumo()).append(")\n");
+        }
+        JOptionPane.showMessageDialog(this, mensagem.toString(), "Conflito de horário", JOptionPane.WARNING_MESSAGE);
+    }
+
+    private void mostrarErro(String mensagem) {
+        JOptionPane.showMessageDialog(this, mensagem, "Erro", JOptionPane.ERROR_MESSAGE);
     }
 }
