@@ -253,17 +253,14 @@ public class AgendaController {
 
     public void carregarAgenda() {
         try {
-            agenda = repositorio.carregar();
-
-            if (agenda == null) {
+            if (repositorio.existeArquivo()) {
+                agenda = repositorio.carregar();
+            } else {
                 agenda = new Agenda("Minha Agenda");
             }
-
             agenda.sincronizarIds();
-
         } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Erro ao carregar a agenda.", e);
+            throw new IllegalStateException("Erro ao carregar a agenda.", e);
         }
     }
 
