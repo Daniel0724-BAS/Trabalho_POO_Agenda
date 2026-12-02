@@ -361,7 +361,7 @@ public class AgendaFrame extends JFrame {
             atualizarVagas();
             limparCampos();
             avisarConflito(conflitos);
-        } catch (AgendaException e) {
+        } catch (Exception e) {
             mostrarErro(e.getMessage());
         }
     }
@@ -390,7 +390,7 @@ public class AgendaFrame extends JFrame {
             atualizarTabela();
             limparCampos();
             avisarConflito(conflitos);
-        } catch (AgendaException e) {
+        } catch (Exception e) {
             mostrarErro(e.getMessage());
         }
     }
@@ -405,7 +405,7 @@ public class AgendaFrame extends JFrame {
             atualizarTabela();
             atualizarVagas();
             limparCampos();
-        } catch (AgendaException e) {
+        } catch (Exception e) {
             mostrarErro(e.getMessage());
         }
     }
@@ -418,7 +418,7 @@ public class AgendaFrame extends JFrame {
         try {
             controller.concluirItem(item.getId());
             atualizarTabela();
-        } catch (AgendaException e) {
+        } catch (Exception e) {
             mostrarErro(e.getMessage());
         }
     }
@@ -431,7 +431,7 @@ public class AgendaFrame extends JFrame {
         try {
             controller.reabrirItem(item.getId());
             atualizarTabela();
-        } catch (AgendaException e) {
+        } catch (Exception e) {
             mostrarErro(e.getMessage());
         }
     }
