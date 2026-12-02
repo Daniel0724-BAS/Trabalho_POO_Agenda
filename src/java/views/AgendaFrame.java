@@ -1,16 +1,15 @@
 package views;
 
 import exception.*;
-import exception.HorarioInvalidoException;
 import model.Evento;
 import model.ItemAgenda;
 import model.Lembrete;
 import model.Prioridade;
 import model.Tarefa;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
-import javax.swing.JFrame;
 import controller.AgendaController;
 import javax.swing.*;
 import java.awt.*;
@@ -66,6 +65,7 @@ public class AgendaFrame extends JFrame {
         add(montarPainelTabela(), BorderLayout.CENTER);
 
         configurarTabela();
+        configurarEventos();
         atualizarTabela();
         atualizarVagas();
         atualizarCamposPorTipo();
@@ -223,6 +223,29 @@ public class AgendaFrame extends JFrame {
                     .getColumn(i)
                     .setCellRenderer(renderer);
         }
+    }
+
+    private void configurarEventos() {
+
+        btnAdicionar.addActionListener(e -> adicionarPelaTela());
+        btnEditar.addActionListener(e -> editarPelaTela());
+        btnRemover.addActionListener(e -> removerPelaTela());
+        btnConcluir.addActionListener(e -> concluirPelaTela());
+        btnReabrir.addActionListener(e -> reabrirPelaTela());
+
+        btnDiaAnterior.addActionListener(e -> diaAnteriorPelaTela());
+        btnProximoDia.addActionListener(e -> proximoDiaPelaTela());
+        btnIrParaData.addActionListener(e -> irParaDataPelaTela());
+        btnBuscar.addActionListener(e -> buscarPelaTela());
+
+        cbOrdenacao.addActionListener(e -> ordenarPelaTela());
+        cbTipo.addActionListener(e -> atualizarCamposPorTipo());
+
+        tabelaItens.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                preencherCamposComSelecao();
+            }
+        });
     }
 
     private void atualizarTabela() {
@@ -431,6 +454,39 @@ public class AgendaFrame extends JFrame {
         try {
             controller.reabrirItem(item.getId());
             atualizarTabela();
+        } catch (Exception e) {
+            mostrarErro(e.getMessage());
+        }
+    }
+
+    private void diaAnteriorPelaTela() {
+        try {
+            controller.irParaDiaAnterior();
+            limparCampos();
+            atualizarTabela();
+        } catch (Exception e) {
+            mostrarErro(e.getMessage());
+        }
+    }
+
+    private void proximoDiaPelaTela() {
+        try {
+            controller.irParaProximoDia();
+            limparCampos();
+            atualizarTabela();
+        } catch (Exception e) {
+            mostrarErro(e.getMessage());
+        }
+    }
+
+    private void irParaDataPelaTela() {
+        try {
+            LocalDate data = LocalDate.parse(txtData.getText().trim());
+            controller.irParaData(data);
+            limparCampos();
+            atualizarTabela();
+        } catch (DateTimeParseException e) {
+            mostrarErro("Data inválida: use o formato AAAA-MM-DD (ex.: 2026-12-01).");
         } catch (Exception e) {
             mostrarErro(e.getMessage());
         }
